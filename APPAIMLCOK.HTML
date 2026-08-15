@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>TQĐ Nexus</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body { background: #0a0a0a; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 16px; position: relative; overflow: hidden; }
+        body::before { content: ''; position: fixed; top: -50%; left: -50%; width: 200%; height: 200%; background: conic-gradient(from 0deg, #1a1a2e, #16213e, #0f3460, #533483, #1a1a2e); animation: rotateBg 20s linear infinite; z-index: 0; }
+        @keyframes rotateBg { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .shimmer { position: fixed; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at 30% 50%, rgba(255,255,255,0.08) 0%, transparent 50%), radial-gradient(circle at 70% 80%, rgba(255,255,255,0.06) 0%, transparent 40%), radial-gradient(circle at 20% 20%, rgba(255,255,255,0.05) 0%, transparent 30%); animation: shimmerMove 8s ease-in-out infinite alternate; z-index: 0; pointer-events: none; }
+        @keyframes shimmerMove { 0% { transform: translate(-10%, -10%) scale(1); } 100% { transform: translate(10%, 10%) scale(1.2); } }
+        .sparkle-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: hidden; }
+        .sparkle { position: absolute; width: 6px; height: 6px; background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, transparent 70%); border-radius: 50%; box-shadow: 0 0 12px rgba(255,255,255,0.4); animation: sparkleAnim 3s infinite ease-in-out alternate; }
+        @keyframes sparkleAnim { 0% { opacity: 0; transform: scale(0.5) translateY(0); } 100% { opacity: 1; transform: scale(1.2) translateY(-20px); } }
+        .container { max-width: 420px; width: 100%; background: rgba(255,255,255,0.05); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border-radius: 40px; padding: 24px 20px 20px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 30px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1); position: relative; z-index: 2; }
+        .container::before { content: ''; position: absolute; top: -2px; left: -2px; right: -2px; bottom: -2px; background: conic-gradient(from 0deg, transparent, rgba(76,223,139,0.3), transparent, rgba(76,223,139,0.3), transparent); border-radius: 42px; z-index: -1; animation: borderGlow 6s linear infinite; background-size: 400% 400%; }
+        @keyframes borderGlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        #loginScreen { display: block; }
+        #loginScreen h1 { color: #fff; font-size: 28px; font-weight: 800; text-align: center; text-shadow: 0 0 20px rgba(76,223,139,0.3); margin-bottom: 4px; }
+        #loginScreen .sub { color: rgba(255,255,255,0.6); text-align: center; font-size: 14px; margin-bottom: 24px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 14px; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 18px; }
+        .input-group input { flex: 1; padding: 14px 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; color: #fff; font-size: 16px; outline: none; text-transform: uppercase; letter-spacing: 1px; }
+        .input-group input:focus { border-color: #4cdf8b; box-shadow: 0 0 20px rgba(76,223,139,0.2); }
+        .input-group input::placeholder { color: rgba(255,255,255,0.3); }
+        .input-group button { padding: 14px 22px; background: linear-gradient(135deg, #2b7a4b, #1f5f3a); border: none; border-radius: 16px; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.2s; white-space: nowrap; box-shadow: 0 8px 24px rgba(43,122,75,0.3); }
+        .input-group button:active { transform: scale(0.95); }
+        #loginResult { background: rgba(255,255,255,0.05); border-radius: 16px; padding: 16px; margin: 14px 0 18px; min-height: 64px; border-left: 4px solid #4cdf8b; color: #eee; font-size: 15px; line-height: 1.5; word-break: break-all; }
+        #loginResult.error { border-left-color: #e74c3c; }
+        .stats { display: none; }
+        .btn-row { display: none; }
+        .footer { margin-top: 20px; font-size: 12px; color: rgba(255,255,255,0.3); text-align: center; }
+
+        #appScreen { display: none; animation: fadeIn 0.5s ease; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: rgba(255,255,255,0.7); font-size: 14px; }
+        .header .status { color: #4cdf8b; font-weight: 600; text-shadow: 0 0 12px rgba(76,223,139,0.4); }
+        .badge { background: rgba(31,139,76,0.3); color: #fff; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; border: 1px solid rgba(76,223,139,0.2); }
+        .package { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 16px; margin-bottom: 20px; border-left: 4px solid #4cdf8b; }
+        .package h1 { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: 1px; text-shadow: 0 0 20px rgba(76,223,139,0.2); }
+        .package .sub { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 6px; font-size: 15px; color: rgba(255,255,255,0.6); border: none; padding: 0; }
+        .package .sub span { color: #fff; font-weight: 600; }
+        .package .expiry-info { margin-top: 8px; font-size: 14px; color: rgba(255,255,255,0.7); background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: 30px; display: inline-block; }
+        .key-badge { display: none; }
+        .section-title { font-size: 16px; font-weight: 700; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; margin: 20px 0 12px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px; }
+        .main-toggle { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .main-toggle .label { color: #eee; font-weight: 600; font-size: 18px; }
+        .switch { width: 52px; height: 28px; background: rgba(255,255,255,0.15); border-radius: 30px; position: relative; cursor: pointer; transition: 0.3s; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.1); touch-action: none; }
+        .switch.active { background: #4cdf8b; box-shadow: 0 0 30px rgba(76,223,139,0.4); }
+        .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; background: #fff; border-radius: 50%; transition: 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .switch.active::after { left: 26px; }
+        .function-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+        .func-item { background: rgba(255,255,255,0.05); border-radius: 14px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.06); transition: 0.3s; }
+        .func-item .name { color: #ddd; font-weight: 500; font-size: 16px; }
+        .func-item .desc { color: rgba(255,255,255,0.4); font-size: 13px; margin-left: 8px; }
+        .func-item .toggle { width: 44px; height: 24px; background: rgba(255,255,255,0.15); border-radius: 30px; position: relative; flex-shrink: 0; cursor: pointer; transition: 0.3s; border: 1px solid rgba(255,255,255,0.1); touch-action: none; }
+        .func-item .toggle.active { background: #4cdf8b; box-shadow: 0 0 20px rgba(76,223,139,0.3); }
+        .func-item .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+        .func-item .toggle.active::after { left: 22px; }
+        .func-item .toggle.disabled { opacity: 0.3; pointer-events: none; }
+        .admin-footer { background: rgba(255,255,255,0.04); border-radius: 14px; padding: 14px 16px; margin-top: 10px; font-size: 14px; color: rgba(255,255,255,0.5); text-align: center; border: 1px solid rgba(255,255,255,0.06); }
+        .admin-footer strong { color: #fff; }
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); color: #4cdf8b; padding: 12px 24px; border-radius: 30px; font-size: 15px; font-weight: 600; z-index: 999; border: 1px solid rgba(76,223,139,0.2); box-shadow: 0 8px 30px rgba(0,0,0,0.5); animation: slideDown 0.3s ease; pointer-events: none; }
+        @keyframes slideDown { from { opacity: 0; transform: translateX(-50%) translateY(-20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+        .btn-logout { background: rgba(231,76,60,0.15); border: 1px solid rgba(231,76,60,0.3); color: #e74c3c; padding: 6px 18px; border-radius: 30px; font-size: 13px; cursor: pointer; margin-top: 12px; transition: 0.2s; width: 100%; }
+        .btn-logout:hover { background: rgba(231,76,60,0.25); }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(12px); justify-content: center; align-items: center; z-index: 999; padding: 20px; }
+        .modal-content { max-width: 600px; width: 100%; max-height: 80vh; background: rgba(30,30,40,0.9); border-radius: 32px; padding: 24px; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(20px); overflow-y: auto; box-shadow: 0 30px 80px rgba(0,0,0,0.8); }
+        .modal-content h2 { color: #fff; margin-bottom: 16px; font-size: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; }
+        .modal-content .close-btn { position: sticky; top: 0; float: right; background: rgba(231,76,60,0.3); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; z-index: 10; }
+        .filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+        .filter-bar button { flex: 1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); color: rgba(255,255,255,0.6); padding: 6px; border-radius: 20px; font-size: 12px; cursor: pointer; }
+        .filter-bar button.active { border-color: #4cdf8b; color: #fff; background: rgba(43,122,75,0.3); }
+        .key-list { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+        .key-item { display: flex; justify-content: space-between; padding: 6px 12px; background: rgba(255,255,255,0.04); border-radius: 8px; font-size: 14px; font-family: monospace; color: rgba(255,255,255,0.8); border-left: 3px solid rgba(255,255,255,0.1); }
+        .key-item .status { font-size: 12px; padding: 2px 10px; border-radius: 30px; }
+        .key-item .status.used { background: rgba(231,76,60,0.3); color: #e74c3c; }
+        .key-item .status.unused { background: rgba(43,122,75,0.3); color: #4cdf8b; }
+        .key-item .tag { font-size: 11px; padding: 2px 8px; border-radius: 30px; margin-left: 6px; }
+        .tag-1m { background: rgba(45,123,155,0.3); color: #4cdf8b; }
+        .tag-3m { background: rgba(184,134,11,0.3); color: #f1c40f; }
+        .tag-vv { background: rgba(123,45,139,0.3); color: #9b59b6; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="shimmer"></div>
+<div class="sparkle-container" id="sparkleContainer"></div>
+
+<div class="container">
+    <!-- LOGIN -->
+    <div id="loginScreen">
+        <h1>🔑 TQĐ NEXUS</h1>
+        <div class="sub">🔐 Nhập mã kích hoạt</div>
+        <div class="input-group">
+            <input type="text" id="keyInput" placeholder="Nhập mã..." autocomplete="off" spellcheck="false" />
+            <button id="activateBtn">Kích hoạt</button>
+        </div>
+        <div id="loginResult">💡 Nhập mã và bấm Kích hoạt</div>
+        <div class="stats"></div>
+        <div class="btn-row"></div>
+        <div class="footer">TQĐ Nexus • Zalo: 0389078419 • TikTok: tqd_nexus</div>
+    </div>
+
+    <!-- APP -->
+    <div id="appScreen">
+        <div class="header">
+            <span class="status">● Đang hoạt động</span>
+            <span class="badge">VIP</span>
+        </div>
+        <div class="package">
+            <h1>TQĐ NEXUS</h1>
+            <div class="sub">
+                <span>GÓI: <strong id="appPackageType">PREMIUM</strong></span>
+                <span>HSD: <strong id="appExpiry">VĨNH VIỄN</strong></span>
+            </div>
+            <div class="expiry-info" id="expiryInfo">♾️ Không giới hạn</div>
+        </div>
+
+        <div class="section-title">Hệ thống chính</div>
+        <div class="main-toggle">
+            <span class="label">AIMLOCK TQĐ NEXUS</span>
+            <div class="switch active" id="mainSwitch"></div>
+        </div>
+
+        <div class="section-title">Chức năng hỗ trợ</div>
+        <div class="function-grid">
+            <div class="func-item">
+                <span class="name">Bám đầu <span class="desc">Tự động bắt tâm vào đầu dịch</span></span>
+                <div class="toggle" data-func="aimhead"></div>
+            </div>
+            <div class="func-item">
+                <span class="name">Nhẹ Tâm <span class="desc">Tâm kéo mượt và nhạy hơn</span></span>
+                <div class="toggle" data-func="smooth"></div>
+            </div>
+            <div class="func-item">
+                <span class="name">Giảm rung tâm <span class="desc">Hạn chế tối đa độ giật súng</span></span>
+                <div class="toggle" data-func="recoil"></div>
+            </div>
+            <div class="func-item">
+                <span class="name">Giảm lố đầu <span class="desc">Chống văng tâm khỏi đầu dịch</span></span>
+                <div class="toggle" data-func="spread"></div>
+            </div>
+            <div class="func-item">
+                <span class="name">Đạn thẳng 20% <span class="desc">Ổn định đường bay của đạn</span></span>
+                <div class="toggle" data-func="bullet"></div>
+            </div>
+        </div>
+
+        <div class="admin-footer">
+            Admin: <strong>tqd_nexus</strong> • Zalo: <strong>0389078419</strong>
+        </div>
+
+        <button class="btn-logout" id="logoutBtn">🚪 Đăng xuất</button>
+    </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="keyModal">
+    <div class="modal-content">
+        <button class="close-btn" id="closeModal">✕</button>
+        <h2>📋 Danh sách mã</h2>
+        <div class="filter-bar" id="filterBar">
+            <button data-filter="all" class="active">Tất cả</button>
+            <button data-filter="1m">1 tháng</button>
+            <button data-filter="3m">3 tháng</button>
+            <button data-filter="forever">Vĩnh viễn</button>
+            <button data-filter="unused">Chưa dùng</button>
+            <button data-filter="used">Đã dùng</button>
+        </div>
+        <div class="key-list" id="keyListContainer"></div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ===== TOAST NOTIFICATION =====
+        function showToast(msg, isError = false) {
+            const existing = document.querySelector('.toast');
+            if (existing) existing.remove();
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.color = isError ? '#e74c3c' : '#4cdf8b';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.5s'; setTimeout(() => toast.remove(), 500); }, 2500);
+        }
+
+        // ===== KEY 1 THÁNG =====
+        const keys1mData = [
+            "TQĐNEXUS8K2P","TQĐNEXUSM9X4","TQĐNEXUSB7W1","TQĐNEXUS5J8R","TQĐNEXUSK3L9","TQĐNEXUS7H2M","TQĐNEXUSV4N8","TQĐNEXUS9P1Q","TQĐNEXUSW2Z6","TQĐNEXUSR8T3",
+            "TQĐNEXUS4Y7C","TQĐNEXUSG1F9","TQĐNEXUSD6K2","TQĐNEXUSL3M8","TQĐNEXUS8X5V","TQĐNEXUSN2P7","TQĐNEXUS1R9W","TQĐNEXUSJ4T6","TQĐNEXUS3K8B","TQĐNEXUSC7V1",
+            "TQĐNEXUSH9M3","TQĐNEXUS2P4Y","TQĐNEXUS6W8Z","TQĐNEXUSF1R5","TQĐNEXUSX9T2","TQĐNEXUS3K7M","TQĐNEXUSL8N4","TQĐNEXUS5V2P","TQĐNEXUS1Q9R","TQĐNEXUS8Y3C",
+            "TQĐNEXUSJ6K1","TQĐNEXUS9M4W","TQĐNEXUSB2T8","TQĐNEXUSR5V3","TQĐNEXUS7P1Z","TQĐNEXUS4K9M","TQĐNEXUS8N2W","TQĐNEXUSC3R6","TQĐNEXUST7X1","TQĐNEXUS1M9P",
+            "TQĐNEXUSK4V8","TQĐNEXUS9B2R","TQĐNEXUS6T5W","TQĐNEXUSP3Y7","TQĐNEXUS2Z8K","TQĐNEXUSR1M9","TQĐNEXUS7W4C","TQĐNEXUS5X2N","TQĐNEXUS8K3P","TQĐNEXUSV9T1",
+            "TQĐNEXUS3L6M","TQĐNEXUSF8R4","TQĐNEXUS1Y7W","TQĐNEXUS9P2K","TQĐNEXUSB4M8","TQĐNEXUS6Z1T","TQĐNEXUSR3X9","TQĐNEXUS8C2V","TQĐNEXUS7K5P","TQĐNEXUS1N9M",
+            "TQĐNEXUSP4R8","TQĐNEXUS2W6Y","TQĐNEXUS9T3K","TQĐNEXUS8M1C","TQĐNEXUSB7R5","TQĐNEXUS4V9Z","TQĐNEXUS1K3P","TQĐNEXUS6Y8M","TQĐNEXUSP2T7","TQĐNEXUS9R5W",
+            "TQĐNEXUS3C1K","TQĐNEXUSB8M4","TQĐNEXUS7V2Z","TQĐNEXUS4T9P","TQĐNEXUS1X3R","TQĐNEXUS6K8M","TQĐNEXUSP9Y2","TQĐNEXUS5R1W","TQĐNEXUS3Z7C","TQĐNEXUSB2M9",
+            "TQĐNEXUS8T4K","TQĐNEXUS1V6P","TQĐNEXUS9Y3R","TQĐNEXUS4M7Z","TQĐNEXUS6P1C","TQĐNEXUSB8K5","TQĐNEXUS2R9T","TQĐNEXUS7W3M","TQĐNEXUS1P8V","TQĐNEXUS5Z2K",
+            "TQĐNEXUS9K4R","TQĐNEXUS3T7M","TQĐNEXUSB1Y9","TQĐNEXUS8V5C","TQĐNEXUS2M6P","TQĐNEXUS7R4Z","TQĐNEXUS1W9K","TQĐNEXUS6T2M","TQĐNEXUSP8C3","TQĐNEXUS4Y1R",
+            "TQĐNEXUS9K2V","TQĐNEXUS3R8W","TQĐNEXUS7M1P","TQĐNEXUSB4Z6","TQĐNEXUS1T9C","TQĐNEXUS8Y5K","TQĐNEXUS2P7R","TQĐNEXUS6V3M","TQĐNEXUSP1W8","TQĐNEXUS5C9Z",
+            "TQĐNEXUS9M2K","TQĐNEXUS4R7T","TQĐNEXUSB8P3","TQĐNEXUS1Z6W","TQĐNEXUS7K4Y","TQĐNEXUS3V9M","TQĐNEXUS8C2R","TQĐNEXUS6P5Z","TQĐNEXUSP1T8","TQĐNEXUS2M9K",
+            "TQĐNEXUS9R4W","TQĐNEXUSB7Y3","TQĐNEXUS5K1P","TQĐNEXUS8V6M","TQĐNEXUS3Z2R","TQĐNEXUS1P9T","TQĐNEXUS6C4K","TQĐNEXUSP8W2","TQĐNEXUS7M5Z","TQĐNEXUS4R1Y",
+            "TQĐNEXUS9V8K","TQĐNEXUSB3P6","TQĐNEXUS2T9M","TQĐNEXUS8Z4R","TQĐNEXUS1K7W","TQĐNEXUS6Y3C","TQĐNEXUSP5M8","TQĐNEXUS7R2K","TQĐNEXUS4W9V","TQĐNEXUS9P1Z",
+            "TQĐNEXUSB6K3","TQĐNEXUS2R8M","TQĐNEXUS8T5W","TQĐNEXUS1Y2C","TQĐNEXUS7P9K","TQĐNEXUS3M4R","TQĐNEXUS6Z1V","TQĐNEXUSP8T2","TQĐNEXUS5K9W","TQĐNEXUS9C3M",
+            "TQĐNEXUSB1R7","TQĐNEXUS4P8Z","TQĐNEXUS8M2K","TQĐNEXUS2W9T","TQĐNEXUS7Y4C","TQĐNEXUS3R1P","TQĐNEXUS6V8M","TQĐNEXUSP9Z2","TQĐNEXUS5K3W","TQĐNEXUS8M7R",
+            "TQĐNEXUS1T4K","TQĐNEXUS9P2V","TQĐNEXUSB6Z8","TQĐNEXUS3Y1M","TQĐNEXUS7R9C","TQĐNEXUS4K2W","TQĐNEXUS8V5P","TQĐNEXUS2M7Z","TQĐNEXUSP1R9","TQĐNEXUS6T3K",
+            "TQĐNEXUS9Y8M","TQĐNEXUSB4C1","TQĐNEXUS3P6R","TQĐNEXUS8Z2W","TQĐNEXUS1M9K","TQĐNEXUS7V4T","TQĐNEXUS5R2Z","TQĐNEXUSP8Y3","TQĐNEXUS2K6M","TQĐNEXUS9W1P",
+            "TQĐNEXUSB7R4","TQĐNEXUS3C9Z","TQĐNEXUS8K1T","TQĐNEXUS4M5V","TQĐNEXUS1R8Y","TQĐNEXUS6P2K","TQĐNEXUSP9M7","TQĐNEXUS5Z3R","TQĐNEXUS8W1C","TQĐNEXUS2T6K",
+            "TQĐNEXUS9K4Z","TQĐNEXUSB1P8","TQĐNEXUS7M2V","TQĐNEXUS3R9T","TQĐNEXUS8Y5C","TQĐNEXUS4K1M","TQĐNEXUS1V7P","TQĐNEXUS6Z4R","TQĐNEXUSP2W9","TQĐNEXUS5T8K",
+            "NEXUSTQĐ8K2P1","NEXUSTQĐM9X42","NEXUSTQĐB7W13","NEXUSTQĐ5J8R4","NEXUSTQĐK3L95","NEXUSTQĐ7H2M6","NEXUSTQĐV4N87","NEXUSTQĐ9P1Q8","NEXUSTQĐW2Z69","NEXUSTQĐR8T30",
+            "NEXUSTQĐ4Y7C1","NEXUSTQĐG1F92","NEXUSTQĐD6K23","NEXUSTQĐL3M84","NEXUSTQĐ8X5V5","NEXUSTQĐN2P76","NEXUSTQĐ1R9W7","NEXUSTQĐJ4T68","NEXUSTQĐ3K8B9","NEXUSTQĐC7V10",
+            "NEXUSTQĐH9M31","NEXUSTQĐ2P4Y2","NEXUSTQĐ6W8Z3","NEXUSTQĐF1R54","NEXUSTQĐX9T25","NEXUSTQĐ3K7M6","NEXUSTQĐL8N47","NEXUSTQĐ5V2P8","NEXUSTQĐ1Q9R9","NEXUSTQĐ8Y3C0",
+            "9KTQĐNEXUS2P8","4MTQĐNEXUS7W1","1ZTQĐNEXUS9K5","8RTQĐNEXUS3Y2","5VTQĐNEXUS6C9","2PTQĐNEXUS8M4","7WTQĐNEXUS1Z3","3KTQĐNEXUS9R8","6YTQĐNEXUS4P1","8CTQĐNEXUS2M7",
+            "1MTQĐNEXUS9T5","5ZTQĐNEXUS3K2","9PTQĐNEXUS8R4","2WTQĐNEXUS7Y1","4KTQĐNEXUS1M9","7RTQĐNEXUS6V3","3ZTQĐNEXUS8P2","8YTQĐNEXUS5C4","1PTQĐNEXUS9K7","6MTQĐNEXUS2R8",
+            "TQĐ8K2PNEXUS","TQĐM9X4NEXUS","TQĐB7W1NEXUS","TQĐ5J8RNEXUS","TQĐK3L9NEXUS","TQĐ7H2MNEXUS","TQĐV4N8NEXUS","TQĐ9P1QNEXUS","TQĐW2Z6NEXUS","TQĐR8T3NEXUS",
+            "TQĐ4Y7CNEXUS","TQĐG1F9NEXUS","TQĐD6K2NEXUS","TQĐL3M8NEXUS","TQĐ8X5VNEXUS","TQĐN2P7NEXUS","TQĐ1R9WNEXUS","TQĐJ4T6NEXUS","TQĐ3K8BNEXUS","TQĐC7V1NEXUS",
+            "NEXUS8K2PTQĐ","NEXUSM9X4TQĐ","NEXUSB7W1TQĐ","NEXUS5J8RTQĐ","NEXUSK3L9TQĐ","NEXUS7H2MTQĐ","NEXUSV4N8TQĐ","NEXUS9P1QTQĐ","NEXUSW2Z6TQĐ","NEXUSR8T3TQĐ",
+            "NEXUS4Y7CTQĐ","NEXUSG1F9TQĐ","NEXUSD6K2TQĐ","NEXUSL3M8TQĐ","NEXUS8X5VTQĐ","NEXUSN2P7TQĐ","NEXUS1R9WTQĐ","NEXUSJ4T6TQĐ","NEXUS3K8BTQĐ","NEXUSC7V1TQĐ",
+            "TQĐNEXUSK9P2","TQĐNEXUS7M4R","TQĐNEXUSB1Z8","TQĐNEXUS3W6Y","TQĐNEXUS8P2T","TQĐNEXUS5C9K","TQĐNEXUS1R7M","TQĐNEXUS9V4Z","TQĐNEXUS2Y8P","TQĐNEXUS6K3R"
+        ];
+
+        // ===== KEY 3 THÁNG =====
+        const keys3mData = [
+            "TQĐNEXUS7K1M","TQĐNEXUS2P9R","TQĐNEXUS8W4Z","TQĐNEXUS3V6C","TQĐNEXUS9M2Y","TQĐNEXUS1R8T","TQĐNEXUS6Z3K","TQĐNEXUSP5W9","TQĐNEXUS4C2R","TQĐNEXUS8Y7M",
+            "TQĐNEXUS2T1P","TQĐNEXUS9K6Z","TQĐNEXUSB3R8","TQĐNEXUS7W5V","TQĐNEXUS1M9C","TQĐNEXUS6P4K","TQĐNEXUSP2Y8","TQĐNEXUS5R3T","TQĐNEXUS8Z1M","TQĐNEXUS4V9R",
+            "TQĐNEXUS9K2W","TQĐNEXUSB7C5","TQĐNEXUS3P8Z","TQĐNEXUS1T4M","TQĐNEXUS8R9Y","TQĐNEXUS6V2K","TQĐNEXUSP1W7","TQĐNEXUS5M3R","TQĐNEXUS9Z8C","TQĐNEXUS2K4T",
+            "TQĐNEXUS7Y1P","TQĐNEXUSB6W9","TQĐNEXUS3R2M","TQĐNEXUS8C5Z","TQĐNEXUS1P9V","TQĐNEXUS4T7K","TQĐNEXUS9W3R","TQĐNEXUS2M8Y","TQĐNEXUSP6Z1","TQĐNEXUS5K4C",
+            "TQĐNEXUS8R2P","TQĐNEXUS1V9T","TQĐNEXUS7Z3M","TQĐNEXUSB5W8","TQĐNEXUS3C1R","TQĐNEXUS9P6K","TQĐNEXUS4M2Y","TQĐNEXUS8T7V","TQĐNEXUS2R1Z","TQĐNEXUSP9C4",
+            "TQĐNEXUS6K3W","TQĐNEXUS1Y8M","TQĐNEXUS7R2P","TQĐNEXUSB4Z9","TQĐNEXUS3T6C","TQĐNEXUS8M1K","TQĐNEXUS5V8R","TQĐNEXUSP2W4","TQĐNEXUS9Y7Z","TQĐNEXUS4R3M",
+            "TQĐNEXUS1K9T","TQĐNEXUS6C2P","TQĐNEXUSB8W5","TQĐNEXUS3Z1R","TQĐNEXUS7M4V","TQĐNEXUSP9K2","TQĐNEXUS5T8Y","TQĐNEXUS2R6C","TQĐNEXUS8W3M","TQĐNEXUS1P7Z",
+            "TQĐNEXUS6Y2K","TQĐNEXUSB9R4","TQĐNEXUS4M1V","TQĐNEXUS7T8W","TQĐNEXUS3Z5P","TQĐNEXUS8C2K","TQĐNEXUSP1R9","TQĐNEXUS5M6Y","TQĐNEXUS9V3Z","TQĐNEXUS2K8T",
+            "TQĐNEXUS7W1C","TQĐNEXUSB4P6","TQĐNEXUS1R9M","TQĐNEXUS8Z3V","TQĐNEXUS3Y7K","TQĐNEXUSP6T2","TQĐNEXUS5C4R","TQĐNEXUS9M8Z","TQĐNEXUS2V1P","TQĐNEXUS7K9W",
+            "TQĐNEXUSB3M6","TQĐNEXUS8R2Y","TQĐNEXUS1Z5C","TQĐNEXUS6P9T","TQĐNEXUSP4K1","TQĐNEXUS7V8M","TQĐNEXUS2Y3R","TQĐNEXUS9C6Z","TQĐNEXUSB1W4","TQĐNEXUS5T7K",
+            "NEXUSTQĐ2K8V9","NEXUSTQĐ7M1P4","NEXUSTQĐ3R9Z6","NEXUSTQĐ8W5C2","NEXUSTQĐ1Y4T7","NEXUSTQĐ6P2M1","NEXUSTQĐ9Z8K3","NEXUSTQĐ4V3R5","NEXUSTQĐ8C7Y2","NEXUSTQĐ2T1W6",
+            "3KTQĐNEXUS8P1","7VTQĐNEXUS2M9","1ZTQĐNEXUS6R4","9YTQĐNEXUS3C8","4PTQĐNEXUS1W5","8MTQĐNEXUS7K2","2RTQĐNEXUS9Z3","6WTQĐNEXUS4Y1","5CTQĐNEXUS8T6","1PTQĐNEXUS3M7",
+            "TQĐ4K9RNEXUS","TQĐ8V2MNEXUS","TQĐ1Z7PNEXUS","TQĐ6W3YNEXUS","TQĐ9C5RNEXUS","TQĐ2M8TNEXUS","TQĐ7P1ZNEXUS","TQĐ3Y6KNEXUS","TQĐ8R4VNEXUS","TQĐ5T9CNEXUS",
+            "NEXUS3M8VTQĐ","NEXUS7R1ZTQĐ","NEXUS2Y6KTQĐ","NEXUS9P4WTQĐ","NEXUS1C8RTQĐ","NEXUS6T3MTQĐ","NEXUS8Z5PTQĐ","NEXUS4K2YTQĐ","NEXUS9V7CTQĐ","NEXUS3R1KTQĐ",
+            "TQĐNEXUS2P8M","TQĐNEXUS9Z4W","TQĐNEXUS1C7R","TQĐNEXUS6Y3K","TQĐNEXUS8T1V","TQĐNEXUS3M9P","TQĐNEXUS7R5Z","TQĐNEXUSP2K8","TQĐNEXUS4W1C","TQĐNEXUS9Y6M",
+            "TQĐNEXUS5Z2T","TQĐNEXUS8K4R","TQĐNEXUS1V9P","TQĐNEXUS6M3Z","TQĐNEXUSB7W1","TQĐNEXUS3R8C","TQĐNEXUS9P2Y","TQĐNEXUS4T6K","TQĐNEXUS8C1M","TQĐNEXUS2Z9V",
+            "TQĐNEXUSP5R3","TQĐNEXUS7Y8K","TQĐNEXUS1W4T","TQĐNEXUS6K2Z","TQĐNEXUSB9M7","TQĐNEXUS3V1P","TQĐNEXUS8R5C","TQĐNEXUS4Z8Y","TQĐNEXUS2T3M","TQĐNEXUSP7K1",
+            "TQĐNEXUS9W6R","TQĐNEXUS1C2Z","TQĐNEXUS6Y8P","TQĐNEXUSB5M3","TQĐNEXUS3R9T","TQĐNEXUS8V4K","TQĐNEXUS2Z1C","TQĐNEXUSP6Y8","TQĐNEXUS7M2R","TQĐNEXUS4K9W",
+            "TQĐNEXUS9T5P","TQĐNEXUS1Z3M","TQĐNEXUS6R8V","TQĐNEXUSB2C7","TQĐNEXUS8Y1K","TQĐNEXUS3P4Z","TQĐNEXUS7W9T","TQĐNEXUSP2M5","TQĐNEXUS5R6C","TQĐNEXUS9K1Y",
+            "TQĐNEXUS4V8Z","TQĐNEXUS1T3R","TQĐNEXUS8M7P","TQĐNEXUSB2K9","TQĐNEXUS6C4V","TQĐNEXUS3Z8T","TQĐNEXUS7P1M","TQĐNEXUSP9R3","TQĐNEXUS5Y2K","TQĐNEXUS8W6Z",
+            "TQĐNEXUS1K4M","TQĐNEXUS7R9P","TQĐNEXUS3V2Z","TQĐNEXUS8C6W","TQĐNEXUS2Y1T","TQĐNEXUS9M8K","TQĐNEXUS4Z3R","TQĐNEXUSP7V5","TQĐNEXUS1W9C","TQĐNEXUS6P2Y",
+            "TQĐNEXUSB8K3","TQĐNEXUS3T7Z","TQĐNEXUS9R1M","TQĐNEXUS5M4V","TQĐNEXUS2K8P","TQĐNEXUS7C3W","TQĐNEXUSP1Z9","TQĐNEXUS4Y6R","TQĐNEXUS8V2T","TQĐNEXUS3M7K",
+            "TQĐNEXUS9Z1C","TQĐNEXUSB6P4","TQĐNEXUS2R8Y","TQĐNEXUS7W3V","TQĐNEXUS1T9M","TQĐNEXUS8K5Z","TQĐNEXUSP3C2","TQĐNEXUS5Y8R","TQĐNEXUS9V4P","TQĐNEXUS4M1T",
+            "TQĐNEXUS2Z7K","TQĐNEXUS6R3C","TQĐNEXUSB1W8","TQĐNEXUS8Y5V","TQĐNEXUS3P9M","TQĐNEXUS7T2Z","TQĐNEXUSP4K6","TQĐNEXUS9C1R","TQĐNEXUS5V8Y","TQĐNEXUS1M3T",
+            "TQĐNEXUS8Z7K","TQĐNEXUS2P4C","TQĐNEXUS6W9R","TQĐNEXUSB3M1","TQĐNEXUS7Y5V","TQĐNEXUS4R8Z","TQĐNEXUSP1T6","TQĐNEXUS9K2M","TQĐNEXUS5C7P","TQĐNEXUS8V3Y",
+            "2K9TQĐNEXUS4M","7R1TQĐNEXUS8Z","3V5TQĐNEXUS2P","8C3TQĐNEXUS9Y","1Y8TQĐNEXUS6T","6M2TQĐNEXUS7K","9Z4TQĐNEXUS1R","4P7TQĐNEXUS3W","8W1TQĐNEXUS5C","2T6TQĐNEXUS9V",
+            "NEXUSTQĐ8V1Z3","NEXUSTQĐ4M7P9","NEXUSTQĐ2K3R6","NEXUSTQĐ9C8Y1","NEXUSTQĐ5T2W4","NEXUSTQĐ1P9M7","NEXUSTQĐ6Z4K2","NEXUSTQĐ3R8V5","NEXUSTQĐ8Y1C9","NEXUSTQĐ7W5T2",
+            "TQĐ3M9ZNEXUS","TQĐ8R2VNEXUS","TQĐ1K7PNEXUS","TQĐ6C4YNEXUS","TQĐ9T1WNEXUS","TQĐ2V8MNEXUS","TQĐ7Z3RNEXUS","TQĐ4P9KNEXUS","TQĐ8Y5CNEXUS","TQĐ3W2TNEXUS",
+            "TQĐNEXUS7K3R","TQĐNEXUS2M8Z","TQĐNEXUS9P1V","TQĐNEXUS4Y6C","TQĐNEXUS8T3W","TQĐNEXUS1R9K","TQĐNEXUS6Z2M","TQĐNEXUSP5V8","TQĐNEXUS3C7T","TQĐNEXUS9Y4R",
+            "TQĐNEXUS2K1Z","TQĐNEXUS7W8P","TQĐNEXUSB4M3","TQĐNEXUS1V9C","TQĐNEXUS8R5T","TQĐNEXUS3Z2K","TQĐNEXUSP6M1","TQĐNEXUS9T8Y","TQĐNEXUS5C3V","TQĐNEXUS2R7Z"
+        ];
+
+        // ===== KEY VĨNH VIỄN =====
+        const keysForeverData = [
+            "TQĐNEXUSE8BG8","TQĐNEXUSOEWXZ","TQĐNEXUS0K1ZF","TQĐNEXUSCQODP","TQĐNEXUSNCELE","TQĐNEXUSBOBDR","TQĐNEXUSJWGQ0","TQĐNEXUSKWDA1","TQĐNEXUSQJ6MR","TQĐNEXUSCSEWJ",
+            "TQĐNEXUS0AQWQ","TQĐNEXUSQRZ4E","TQĐNEXUSV2WS5","TQĐNEXUSXYZQF","TQĐNEXUS0ABZ6","TQĐNEXUSUZYT9","TQĐNEXUSYKOJC","TQĐNEXUS9CQJG","TQĐNEXUSLQQ8D","TQĐNEXUSR6PTC",
+            "TQĐNEXUS0GUPI","TQĐNEXUS6277L","TQĐNEXUSF5QO6","TQĐNEXUSY39Y3","TQĐNEXUSKGPXY","TQĐNEXUSXXQ00","TQĐNEXUSLZTJP","TQĐNEXUSALI5O","TQĐNEXUSVUX3Q","TQĐNEXUS44FCW",
+            "TQĐNEXUSPH8FB","TQĐNEXUSHD5IN","TQĐNEXUS595X9","TQĐNEXUSVPL1X","TQĐNEXUSTGN2M","TQĐNEXUSY3D46","TQĐNEXUS64PTJ","TQĐNEXUSUBTC5","TQĐNEXUSUFPQG","TQĐNEXUSJVLS5",
+            "TQĐNEXUS6375P","TQĐNEXUS7ZG28","TQĐNEXUSTYCQL","TQĐNEXUSA3SVJ","TQĐNEXUSTNH7H","TQĐNEXUSWKSBK","TQĐNEXUSE76ZV","TQĐNEXUSBNQIY","TQĐNEXUSHWK7W","TQĐNEXUSZZ7A6",
+            "TQĐNEXUSOV3GO","TQĐNEXUSGUSDB","TQĐNEXUS849VO","TQĐNEXUSXK9XW","TQĐNEXUSS4TMO","TQĐNEXUSLOEI6","TQĐNEXUSSPL5C","TQĐNEXUS7E8EE","TQĐNEXUS1M720","TQĐNEXUSVWRB3",
+            "TQĐNEXUSGZG0J","TQĐNEXUSSHEZ0","TQĐNEXUSVC9UN","TQĐNEXUS5SUJJ","TQĐNEXUSPENLN","TQĐNEXUSEEUG6","TQĐNEXUSJDG7I","TQĐNEXUSWFV0M","TQĐNEXUSW2TUN","TQĐNEXUSWX1LW",
+            "TQĐNEXUSWFVLQ","TQĐNEXUS9MHTU","TQĐNEXUSLJYX8","TQĐNEXUS5V4Z2","TQĐNEXUSUPD20","TQĐNEXUSSSBXK","TQĐNEXUSLNH4A","TQĐNEXUSFN5PZ","TQĐNEXUSLQXIK","TQĐNEXUSNZ0JE",
+            "TQĐNEXUSDRA1H","TQĐNEXUSA8GQ7","TQĐNEXUS66NNI","TQĐNEXUS5IMRZ","TQĐNEXUSTSZ2L","TQĐNEXUS3D2AM","TQĐNEXUSUTIDD","TQĐNEXUSPNA94","TQĐNEXUSCU0V5","TQĐNEXUSF71G6",
+            "TQĐNEXUS5KN2Q","TQĐNEXUSVD5X9","TQĐNEXUS0N794","TQĐNEXUSNLATP","TQĐNEXUSKW0TA","TQĐNEXUSILWM1","TQĐNEXUSSETS0","TQĐNEXUSL3M78","TQĐNEXUS2A4XW","TQĐNEXUSS77FL",
+            "TQĐNEXUSN9VTK","TQĐNEXUSAG0CZ","TQĐNEXUSW6323","TQĐNEXUSTEML8","TQĐNEXUS1ZOJY","TQĐNEXUSP5NHN","TQĐNEXUSPVVPV","TQĐNEXUS1JTQB","TQĐNEXUSD3EBN","TQĐNEXUSQJJHW",
+            "TQĐNEXUSNGERX","TQĐNEXUSI26MB","TQĐNEXUSHIYNU","TQĐNEXUSQSOQD","TQĐNEXUSYI40T","TQĐNEXUSSRK9R","TQĐNEXUSVIZPM","TQĐNEXUS4ZVES","TQĐNEXUSZD23Z","TQĐNEXUSBVZGB",
+            "TQĐNEXUSK2C1E","TQĐNEXUSP8SGF","TQĐNEXUSRY56W","TQĐNEXUS1GV7F","TQĐNEXUSXBQKH","TQĐNEXUS7CNL8","TQĐNEXUSKJ2ZJ","TQĐNEXUSG21CQ","TQĐNEXUSCTWUK","TQĐNEXUSPLB7S",
+            "TQĐNEXUS15T65","TQĐNEXUSJQF7A","TQĐNEXUS579QO","TQĐNEXUS7NFXK","TQĐNEXUSOOZR1","TQĐNEXUSWW71T","TQĐNEXUS3TZAE","TQĐNEXUSURYML","TQĐNEXUS8YFQH","TQĐNEXUS247T6",
+            "TQĐNEXUS6NJWA","TQĐNEXUS8QYZM","TQĐNEXUSFNX45","TQĐNEXUSSSX70","TQĐNEXUSQU0XX","TQĐNEXUS6D039","TQĐNEXUSCMQKL","TQĐNEXUSDJNNU","TQĐNEXUSTHH7B","TQĐNEXUSHGEVI",
+            "TQĐNEXUSS8OPB","TQĐNEXUSN2CGM","TQĐNEXUSKDQLX","TQĐNEXUSFWQPQ","TQĐNEXUSJ6YPO","TQĐNEXUS7YE3G","TQĐNEXUS9DCER","TQĐNEXUSZ74IX","TQĐNEXUS2I9JZ","TQĐNEXUS801PH",
+            "TQĐNEXUS45XNA","TQĐNEXUSAZKC6","TQĐNEXUSEZVW3","TQĐNEXUSMGPH0","TQĐNEXUS3MRN0","TQĐNEXUSGH4HX","TQĐNEXUSV47OY","TQĐNEXUSJUOGD","TQĐNEXUSI7PTX","TQĐNEXUS8HEF5",
+            "TQĐNEXUS2X4OV","TQĐNEXUSSCG76","TQĐNEXUSSFKHL","TQĐNEXUS8K7FP","TQĐNEXUSHCMCE","TQĐNEXUSP9DYW","TQĐNEXUSXCHJT","TQĐNEXUSR31BQ","TQĐNEXUSC8R1A","TQĐNEXUSJUQMZ",
+            "TQĐNEXUSGSKDB","TQĐNEXUS3ZUUX","TQĐNEXUSSZM5D","TQĐNEXUSKPGMY","TQĐNEXUSVC0KA","TQĐNEXUSJMCSL","TQĐNEXUS22PRV","TQĐNEXUSUJ6CS","TQĐNEXUSGQSB3","TQĐNEXUSUZZMJ",
+            "TQĐNEXUSZKHD5","TQĐNEXUSJEFQC","TQĐNEXUSSAXLZ","TQĐNEXUS9OU6N","TQĐNEXUSAJFYK","TQĐNEXUSZYHHQ","TQĐNEXUSIRTJC","TQĐNEXUSFIC8E","TQĐNEXUSAZ4O5","TQĐNEXUSQFN0E",
+            "TQĐNEXUSK0BLH","TQĐNEXUSREOUV","TQĐNEXUSMZNZ0","TQĐNEXUS3RQK8","TQĐNEXUSB6XXJ","TQĐNEXUS9U077","TQĐNEXUS809AU","TQĐNEXUSA61QV","TQĐNEXUS29D7N","TQĐNEXUS27A0Y",
+            "TQĐNEXUS2X9AM","TQĐNEXUSUSARJ","TQĐNEXUSQNVIZ","TQĐNEXUSVXK04","TQĐNEXUSSPL82","TQĐNEXUSOJSIQ","TQĐNEXUS2V55N","TQĐNEXUSQJPZW","TQĐNEXUS4SKTW","TQĐNEXUS86QVD",
+            "TQĐNEXUS2BRK6","TQĐNEXUS3R2OE","TQĐNEXUS40DTY","TQĐNEXUSX8ZX6","TQĐNEXUSA7IA4","TQĐNEXUSJ6JAR","TQĐNEXUS0RKJL","TQĐNEXUS4WXGL","TQĐNEXUSJDTQF","TQĐNEXUS9785D",
+            "TQĐNEXUSNQBWP","TQĐNEXUSPF0AI","TQĐNEXUS3A8WO","TQĐNEXUSBB6W1","TQĐNEXUS2EWKU","TQĐNEXUSD9LYS","TQĐNEXUSNF6I9","TQĐNEXUSLJV6Q","TQĐNEXUSU0M4R","TQĐNEXUSTZAO1",
+            "TQĐNEXUS0K684","TQĐNEXUSKEEVX","TQĐNEXUSUVUH9","TQĐNEXUS43VM5","TQĐNEXUS1ZY8C","TQĐNEXUSRVRRT","TQĐNEXUSDOQ3P","TQĐNEXUSG09EP","TQĐNEXUSE9559","TQĐNEXUSSI5G8",
+            "TQĐNEXUS3GXVC","TQĐNEXUS9WS7T","TQĐNEXUSTIHEW","TQĐNEXUST04G5","TQĐNEXUS7QGOZ","TQĐNEXUS91XQE","TQĐNEXUS062U0","TQĐNEXUSJO9WY","TQĐNEXUSYMJHU","TQĐNEXUS2IG6F",
+            "TQĐNEXUSJMQ5C","TQĐNEXUSFUY15","TQĐNEXUSMGKEL","TQĐNEXUSSQ4K1","TQĐNEXUSU745A","TQĐNEXUSDT9J2","TQĐNEXUSER5UG","TQĐNEXUSA85GY","TQĐNEXUS8GAND","TQĐNEXUSZLPEH",
+            "TQĐNEXUSUVONB","TQĐNEXUSBS0LH","TQĐNEXUSBDBTZ","TQĐNEXUSAZYUX","TQĐNEXUS6FY5N","TQĐNEXUS8KKLX","TQĐNEXUSCB4QR","TQĐNEXUSPI3ME","TQĐNEXUSYQJ5L","TQĐNEXUS5072V",
+            "TQĐNEXUS4VIE7","TQĐNEXUSKJJVN","TQĐNEXUSORFTY","TQĐNEXUS51I6Q","TQĐNEXUSNHXFD","TQĐNEXUSPGHSU","TQĐNEXUSFI1VW","TQĐNEXUS9XJTO","TQĐNEXUSGIWJ0","TQĐNEXUSPLKJV",
+            "TQĐNEXUSCH46A","TQĐNEXUSTAZRB","TQĐNEXUSRKT9B","TQĐNEXUSK4FSR","TQĐNEXUSYF48U","TQĐNEXUSB1T6W","TQĐNEXUSMKLAL","TQĐNEXUSHRCF9","TQĐNEXUS2PY1Z","TQĐNEXUS3PF2M"
+        ];
+
+        // ===== ÂM THANH =====
+        let audioCtx = null;
+        function playToggleSound(on) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.value = on ? 800 : 600;
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.08);
+            } catch(e) {}
+        }
+        function playActivateSound() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                [0, 0.12].forEach((delay) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.value = 1000 + delay * 200;
+                    gain.gain.setValueAtTime(0.06, audioCtx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + 0.08);
+                    osc.start(audioCtx.currentTime + delay);
+                    osc.stop(audioCtx.currentTime + delay + 0.08);
+                });
+            } catch(e) {}
+        }
+
+        // ===== CONSTANTS =====
+        const KEY_STORAGE = 'tqd_nexus_keys_v10';
+        const APP_STATE = 'tqd_nexus_app_state_v10';
+        const DEVICE_ID_KEY = 'tqd_device_id';
+        const PREFIXES = ['TQĐ', 'NEXUS', 'TQĐNEXUS'];
+
+        // ===== DOM =====
+        const loginScreen = document.getElementById('loginScreen');
+        const appScreen = document.getElementById('appScreen');
+        const keyInput = document.getElementById('keyInput');
+        const activateBtn = document.getElementById('activateBtn');
+        const loginResult = document.getElementById('loginResult');
+        const modal = document.getElementById('keyModal');
+        const closeModal = document.getElementById('closeModal');
+        const keyListContainer = document.getElementById('keyListContainer');
+        const filterBar = document.getElementById('filterBar');
+        const appPackageType = document.getElementById('appPackageType');
+        const appExpiry = document.getElementById('appExpiry');
+        const expiryInfo = document.getElementById('expiryInfo');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const mainSwitch = document.getElementById('mainSwitch');
+        const toggles = document.querySelectorAll('.func-item .toggle');
+
+        // ===== DEVICE ID =====
+        function getDeviceId() {
+            let id = localStorage.getItem(DEVICE_ID_KEY);
+            if (!id) {
+                id = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                    const r = Math.random()*16|0;
+                    const v = c==='x' ? r : (r&0x3|0x8);
+                    return v.toString(16);
+                });
+                localStorage.setItem(DEVICE_ID_KEY, id);
+            }
+            return id;
+        }
+        const currentDeviceId = getDeviceId();
+
+        // ===== KEY FUNCTIONS =====
+        function generateRandomKey() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let s = '';
+            for (let i=0; i<10; i++) s += chars[Math.floor(Math.random()*chars.length)];
+            return s;
+        }
+
+        function generateAllKeys() {
+            const keys = {};
+            const usedSet = new Set();
+
+            function addKey(key, type) {
+                if (!usedSet.has(key)) {
+                    usedSet.add(key);
+                    keys[key] = { type, used: false };
+                    return true;
+                }
+                return false;
+            }
+
+            // 1. 300 key 1 tháng
+            const shuffled1m = [...keys1mData].sort(() => Math.random() - 0.5);
+            let count1m = 0;
+            for (const key of shuffled1m) {
+                if (count1m >= 300) break;
+                if (addKey(key, '1m')) count1m++;
+            }
+            while (count1m < 300) {
+                const key = 'TQĐNEXUS' + generateRandomKey();
+                if (addKey(key, '1m')) count1m++;
+            }
+
+            // 2. 300 key 3 tháng
+            const shuffled3m = [...keys3mData].sort(() => Math.random() - 0.5);
+            let count3m = 0;
+            for (const key of shuffled3m) {
+                if (count3m >= 300) break;
+                if (addKey(key, '3m')) count3m++;
+            }
+            while (count3m < 300) {
+                const key = 'NEXUS' + generateRandomKey();
+                if (addKey(key, '3m')) count3m++;
+            }
+
+            // 3. 300 key vĩnh viễn
+            const shuffledVv = [...keysForeverData].sort(() => Math.random() - 0.5);
+            let countVv = 0;
+            for (const key of shuffledVv) {
+                if (countVv >= 300) break;
+                if (addKey(key, 'forever')) countVv++;
+            }
+            while (countVv < 300) {
+                const key = 'TQĐ' + generateRandomKey();
+                if (addKey(key, 'forever')) countVv++;
+            }
+
+            return keys;
+        }
+
+        function getKeys() {
+            let stored = localStorage.getItem(KEY_STORAGE);
+            if (stored) {
+                try {
+                    const parsed = JSON.parse(stored);
+                    if (parsed && typeof parsed === 'object' && Object.keys(parsed).length === 900) return parsed;
+                } catch(e) {}
+            }
+            const newKeys = generateAllKeys();
+            localStorage.setItem(KEY_STORAGE, JSON.stringify(newKeys));
+            return newKeys;
+        }
+        function saveKeys(keys) { localStorage.setItem(KEY_STORAGE, JSON.stringify(keys)); }
+
+        function isValidKeyFormat(key) {
+            for (let p of PREFIXES) {
+                if (key.startsWith(p)) return true;
+            }
+            return false;
+        }
+
+        // ===== APP STATE =====
+        function getAppState() {
+            const stored = localStorage.getItem(APP_STATE);
+            if (stored) { try { return JSON.parse(stored); } catch(e) {} }
+            return null;
+        }
+        function saveAppState(state) { localStorage.setItem(APP_STATE, JSON.stringify(state)); }
+
+        // ===== EXPIRY =====
+        function getExpiryDate(type) {
+            const now = new Date();
+            const e = new Date(now);
+            if (type === '1m') e.setMonth(e.getMonth() + 1);
+            else if (type === '3m') e.setMonth(e.getMonth() + 3);
+            else e.setFullYear(e.getFullYear() + 100);
+            return e;
+        }
+        function formatDate(d) {
+            return d.getDate() + '/' + (d.getMonth()+1) + '/' + d.getFullYear() + ' ' +
+                   String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+        }
+
+        // ===== LOGIN =====
+        function activateKey(inputKey) {
+            const keys = getKeys();
+            const raw = inputKey.trim().toUpperCase();
+            if (!raw) {
+                loginResult.className = 'error';
+                loginResult.innerHTML = '⚠️ Vui lòng nhập mã.';
+                return;
+            }
+            if (!isValidKeyFormat(raw)) {
+                loginResult.className = 'error';
+                loginResult.innerHTML = '⚠️ Mã không hợp lệ.';
+                return;
+            }
+            if (!keys[raw]) {
+                loginResult.className = 'error';
+                loginResult.innerHTML = '❌ Mã không tồn tại.';
+                return;
+            }
+
+            // Kiểm tra key đã dùng trên thiết bị khác
+            if (keys[raw].used && keys[raw].deviceId && keys[raw].deviceId !== currentDeviceId) {
+                loginResult.className = 'error';
+                loginResult.innerHTML = '⛔ Mã đã được sử dụng trên thiết bị khác.';
+                return;
+            }
+
+            // Nếu key đã dùng đúng trên thiết bị này -> cho vào lại
+            if (keys[raw].used && keys[raw].deviceId === currentDeviceId) {
+                const savedState = getAppState();
+                if (savedState && savedState.key === raw) {
+                    showApp(savedState);
+                    loginResult.className = '';
+                    loginResult.innerHTML = `✅ Đã kích hoạt lại!<br><span style="color:#4cdf8b;font-weight:700;">Gói ${savedState.package}</span>`;
+                    keyInput.value = '';
+                    return;
+                } else {
+                    const packageType = keys[raw].type === '1m' ? '1 tháng' : (keys[raw].type === '3m' ? '3 tháng' : 'Vĩnh viễn');
+                    const expiryDate = getExpiryDate(keys[raw].type);
+                    const state = {
+                        key: raw,
+                        package: packageType,
+                        expiry: packageType,
+                        type: keys[raw].type,
+                        expiryDate: expiryDate.toISOString(),
+                        deviceId: currentDeviceId,
+                        mainOn: true,
+                        functions: { aimhead: false, smooth: false, recoil: false, spread: false, bullet: false }
+                    };
+                    saveAppState(state);
+                    showApp(state);
+                    loginResult.className = '';
+                    loginResult.innerHTML = `✅ Kích hoạt lại thành công!<br><span style="color:#4cdf8b;font-weight:700;">Gói ${packageType}</span>`;
+                    keyInput.value = '';
+                    return;
+                }
+            }
+
+            // Key chưa dùng -> kích hoạt mới
+            keys[raw].used = true;
+            keys[raw].deviceId = currentDeviceId;
+            saveKeys(keys);
+
+            const packageType = keys[raw].type === '1m' ? '1 tháng' : (keys[raw].type === '3m' ? '3 tháng' : 'Vĩnh viễn');
+            const expiryDate = getExpiryDate(keys[raw].type);
+            const state = {
+                key: raw,
+                package: packageType,
+                expiry: packageType,
+                type: keys[raw].type,
+                expiryDate: expiryDate.toISOString(),
+                deviceId: currentDeviceId,
+                mainOn: true,
+                functions: { aimhead: false, smooth: false, recoil: false, spread: false, bullet: false }
+            };
+            saveAppState(state);
+
+            showToast('✅ AIMLOCK ĐÃ ĐƯỢC KÍCH HOẠT');
+
+            loginResult.className = '';
+            let expiryDisplay = '';
+            if (keys[raw].type === 'forever') {
+                expiryDisplay = '♾️ Không giới hạn';
+            } else {
+                expiryDisplay = '⏳ Hết hạn: ' + formatDate(expiryDate);
+            }
+            loginResult.innerHTML = `✅ Kích hoạt thành công!<br><span style="color:#4cdf8b;font-weight:700;">Gói ${packageType}</span><br><span style="color:#aaa;font-size:13px;">${expiryDisplay}</span>`;
+            keyInput.value = '';
+            playActivateSound();
+            showApp(state);
+        }
+
+        // ===== SHOW APP =====
+        function showApp(state) {
+            if (state.deviceId && state.deviceId !== currentDeviceId) {
+                localStorage.removeItem(APP_STATE);
+                loginScreen.style.display = 'block';
+                appScreen.style.display = 'none';
+                loginResult.className = 'error';
+                loginResult.innerHTML = '⚠️ Mã đang được sử dụng trên thiết bị khác.';
+                return;
+            }
+
+            loginScreen.style.display = 'none';
+            appScreen.style.display = 'block';
+            appPackageType.textContent = state.package;
+            appExpiry.textContent = state.expiry;
+
+            if (state.type === 'forever') {
+                expiryInfo.textContent = '♾️ Không giới hạn';
+            } else if (state.expiryDate) {
+                const d = new Date(state.expiryDate);
+                expiryInfo.textContent = '⏳ Hết hạn: ' + formatDate(d);
+            } else {
+                expiryInfo.textContent = '⏳ Hết hạn: Không xác định';
+            }
+
+            updateUI(state);
+        }
+
+        // ===== UPDATE UI =====
+        function updateUI(state) {
+            mainSwitch.className = 'switch' + (state.mainOn ? ' active' : '');
+            const names = ['aimhead','smooth','recoil','spread','bullet'];
+            toggles.forEach((el, idx) => {
+                const isOn = state.functions[names[idx]] !== undefined ? state.functions[names[idx]] : false;
+                el.className = 'toggle' + (isOn ? ' active' : '');
+                if (!state.mainOn) {
+                    el.classList.add('disabled');
+                } else {
+                    el.classList.remove('disabled');
+                }
+            });
+        }
+
+        // ===== TOGGLE =====
+        function toggleSwitch(el, stateKey) {
+            if (stateKey !== 'main' && !mainSwitch.classList.contains('active')) return;
+
+            const appState = getAppState();
+            if (!appState) return;
+            if (appState.deviceId && appState.deviceId !== currentDeviceId) {
+                alert('⚠️ Thiết bị không khớp. Vui lòng đăng nhập lại.');
+                logout();
+                return;
+            }
+
+            let newState;
+            let funcName = '';
+            if (stateKey === 'main') {
+                appState.mainOn = !appState.mainOn;
+                newState = appState.mainOn;
+                updateUI(appState);
+                saveAppState(appState);
+                // PHÁT ÂM THANH
+                playToggleSound(newState);
+                showToast(newState ? '✅ AIMLOCK ĐÃ BẬT' : '⛔ AIMLOCK ĐÃ TẮT');
+                return;
+            } else {
+                appState.functions[stateKey] = !appState.functions[stateKey];
+                newState = appState.functions[stateKey];
+                const isOn = newState;
+                el.className = 'toggle' + (isOn ? ' active' : '');
+                if (!appState.mainOn) el.classList.add('disabled');
+                saveAppState(appState);
+                const names = {
+                    aimhead: 'Bám đầu',
+                    smooth: 'Nhẹ Tâm',
+                    recoil: 'Giảm rung tâm',
+                    spread: 'Giảm lố đầu',
+                    bullet: 'Đạn thẳng 20%'
+                };
+                funcName = names[stateKey] || stateKey;
+            }
+
+            if (newState) {
+                showToast(`✅ ĐÃ KÍCH HOẠT: ${funcName}`);
+            } else {
+                showToast(`⛔ ĐÃ TẮT: ${funcName}`);
+            }
+            playToggleSound(newState);
+        }
+
+        // ===== LOGOUT =====
+        function logout() {
+            if (confirm('Đăng xuất?')) {
+                localStorage.removeItem(APP_STATE);
+                loginScreen.style.display = 'block';
+                appScreen.style.display = 'none';
+                keyInput.value = '';
+                loginResult.className = '';
+                loginResult.innerHTML = '💡 Đã đăng xuất. Nhập mã để kích hoạt lại.';
+            }
+        }
+
+        // ===== RENDER KEY LIST =====
+        function renderKeyList(filter = 'all') {
+            const keys = getKeys();
+            const entries = Object.entries(keys);
+            let filtered = entries;
+            if (filter === '1m') filtered = entries.filter(([k,v]) => v.type === '1m');
+            else if (filter === '3m') filtered = entries.filter(([k,v]) => v.type === '3m');
+            else if (filter === 'forever') filtered = entries.filter(([k,v]) => v.type === 'forever');
+            else if (filter === 'unused') filtered = entries.filter(([k,v]) => !v.used);
+            else if (filter === 'used') filtered = entries.filter(([k,v]) => v.used);
+            filtered.sort((a,b) => a[1].used - b[1].used);
+            let html = '';
+            for (const [key, data] of filtered) {
+                let statusText = data.used ? 'Đã dùng' : 'Chưa dùng';
+                if (data.used && data.deviceId) {
+                    statusText += data.deviceId === currentDeviceId ? ' (thiết bị này)' : ' (thiết bị khác)';
+                }
+                const statusClass = data.used ? 'used' : 'unused';
+                let typeLabel = data.type === '1m' ? '1 tháng' : (data.type === '3m' ? '3 tháng' : 'Vĩnh viễn');
+                const tagClass = data.type === '1m' ? 'tag-1m' : (data.type === '3m' ? 'tag-3m' : 'tag-vv');
+                html += `<div class="key-item"><span><strong>${key}</strong> <span class="tag ${tagClass}">${typeLabel}</span></span><span class="status ${statusClass}">${statusText}</span></div>`;
+            }
+            keyListContainer.innerHTML = html || '<p style="color:rgba(255,255,255,0.4);text-align:center;">Không có mã nào phù hợp.</p>';
+        }
+
+        // ===== SPARKLES =====
+        function createSparkles() {
+            const container = document.getElementById('sparkleContainer');
+            for (let i=0; i<35; i++) {
+                const s = document.createElement('div');
+                s.className = 'sparkle';
+                s.style.left = Math.random()*100 + '%';
+                s.style.top = Math.random()*100 + '%';
+                s.style.width = (2+Math.random()*6) + 'px';
+                s.style.height = s.style.width;
+                s.style.animationDelay = (Math.random()*5) + 's';
+                s.style.animationDuration = (3+Math.random()*4) + 's';
+                s.style.boxShadow = `0 0 ${10+Math.random()*20}px rgba(255,255,255,${0.1+Math.random()*0.3})`;
+                container.appendChild(s);
+            }
+        }
+        createSparkles();
+
+        // ===== HÀM HỖ TRỢ VUỐT + CLICK =====
+        function setupSwitch(element, toggleKey) {
+            element.addEventListener('click', function(e) {
+                e.stopPropagation();
+                toggleSwitch(this, toggleKey);
+            });
+            let startX = 0, isSwiping = false, isDown = false;
+            element.addEventListener('touchstart', function(e) {
+                startX = e.touches[0].clientX;
+                isSwiping = false;
+                isDown = true;
+            }, { passive: true });
+            element.addEventListener('touchmove', function(e) {
+                if (!isDown) return;
+                const delta = e.touches[0].clientX - startX;
+                if (Math.abs(delta) > 20) {
+                    isSwiping = true;
+                    toggleSwitch(this, toggleKey);
+                    startX = e.touches[0].clientX;
+                }
+            }, { passive: true });
+            element.addEventListener('touchend', function(e) {
+                if (isDown && !isSwiping) {}
+                isDown = false;
+                isSwiping = false;
+            }, { passive: true });
+        }
+
+        // ===== INIT =====
+        function init() {
+            loginScreen.style.display = 'block';
+            appScreen.style.display = 'none';
+
+            const savedState = getAppState();
+            if (savedState && savedState.key) {
+                const keys = getKeys();
+                if (keys[savedState.key] && keys[savedState.key].used && keys[savedState.key].deviceId === currentDeviceId) {
+                    showApp(savedState);
+                } else {
+                    localStorage.removeItem(APP_STATE);
+                }
+            }
+
+            const keys = getKeys();
+            const sample = Object.keys(keys)[0];
+            if (sample) {
+                loginResult.innerHTML = `💡 Nhập mã và bấm Kích hoạt`;
+            }
+
+            setupSwitch(mainSwitch, 'main');
+            const funcNames = ['aimhead','smooth','recoil','spread','bullet'];
+            toggles.forEach((el, idx) => {
+                setupSwitch(el, funcNames[idx]);
+            });
+        }
+
+        // ===== EVENTS =====
+        activateBtn.addEventListener('click', () => activateKey(keyInput.value));
+        keyInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                activateBtn.click();
+            }
+        });
+
+        // Modal events
+        document.getElementById('viewKeysBtn')?.addEventListener('click', () => {
+            modal.style.display = 'flex';
+            renderKeyList('all');
+            document.querySelectorAll('#filterBar button').forEach(b => b.classList.remove('active'));
+            document.querySelector('#filterBar button[data-filter="all"]').classList.add('active');
+        });
+        closeModal.addEventListener('click', () => modal.style.display = 'none');
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.style.display = 'none';
+        });
+        filterBar.addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON') {
+                document.querySelectorAll('#filterBar button').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                renderKeyList(e.target.dataset.filter);
+            }
+        });
+
+        logoutBtn.addEventListener('click', logout);
+
+        init();
+    })();
+</script>
+</body>
+</html>
